@@ -1,0 +1,1312 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MOA · FI-CO Map Game</title>
+  <style>
+    :root{
+      --bg:#0b0f14;
+      --text:#e7eefc;
+      --muted:#9fb0c9;
+      --good:#2eea7a;
+      --bad:#ff4d4d;
+      --shadow:0 14px 34px rgba(0,0,0,.45);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial,"Noto Sans";
+      background:radial-gradient(1200px 900px at 20% 10%, #0f1b2c 0%, var(--bg) 60%);
+      color:var(--text);
+      height:100vh;
+      overflow:hidden;
+    }
+    .app{
+      display:grid;
+      grid-template-columns:0.72fr 1.7fr 0.9fr;
+      gap:14px;
+      padding:14px;
+      height:100vh;
+    }
+    .infoPanel,.sidebar,.mapWrap{
+      background:rgba(255,255,255,0.03);
+      border:1px solid rgba(255,255,255,0.06);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .infoPanel,.sidebar{
+      display:flex;
+      flex-direction:column;
+    }
+    .infoPanel{ min-width:280px; }
+    .sidebar{ min-width:320px; }
+    .infoHeader,.sideHeader,.mapHeader{
+      padding:12px 14px;
+      background:rgba(255,255,255,0.03);
+      border-bottom:1px solid rgba(255,255,255,0.06);
+    }
+    .infoTitle{
+      font-weight:1000;
+      font-size:13px;
+      letter-spacing:.3px;
+    }
+    .infoHint,.sideHeader .hint{
+      margin-top:4px;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.3;
+    }
+    .infoBody{
+      padding:14px;
+      overflow:auto;
+      height:100%;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .infoCode{
+      display:inline-flex;
+      align-self:flex-start;
+      font-weight:1000;
+      letter-spacing:.6px;
+      font-size:18px;
+      padding:6px 10px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,0.12);
+      background:rgba(255,255,255,0.05);
+    }
+    .infoName{
+      font-weight:1000;
+      font-size:16px;
+      line-height:1.2;
+    }
+    .infoModule{
+      display:inline-flex;
+      align-self:flex-start;
+      font-size:12px;
+      padding:4px 10px;
+      border-radius:999px;
+      border:1px solid rgba(46,234,122,.35);
+      background:rgba(46,234,122,.10);
+      color:rgba(220,255,235,.98);
+      font-weight:900;
+    }
+    .infoSection{
+      background:rgba(0,0,0,0.16);
+      border:1px solid rgba(255,255,255,0.08);
+      border-radius:14px;
+      padding:10px 12px;
+    }
+    .infoLabel{
+      font-size:11px;
+      text-transform:uppercase;
+      letter-spacing:.5px;
+      color:var(--muted);
+      margin-bottom:6px;
+      font-weight:900;
+    }
+    .infoText,.infoEmpty{
+      font-size:13px;
+      line-height:1.45;
+    }
+    .infoText{ color:rgba(255,255,255,0.94); }
+    .infoEmpty{ color:var(--muted); }
+    .glossaryTerm{
+      color:#7fd1ff;
+      font-weight:900;
+      border-bottom:1px dashed rgba(127,209,255,.55);
+      cursor:help;
+      transition:color .15s ease,border-color .15s ease,background .15s ease;
+    }
+    .glossaryTerm:hover{
+      color:#b7e7ff;
+      border-bottom-color:rgba(183,231,255,.9);
+      background:rgba(127,209,255,.08);
+      border-radius:4px;
+    }
+    .miniTooltip{
+      position:fixed;
+      z-index:10000;
+      max-width:280px;
+      padding:8px 10px;
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(8,12,18,.96);
+      color:rgba(255,255,255,.96);
+      font-size:12px;
+      line-height:1.35;
+      box-shadow:0 14px 28px rgba(0,0,0,.35);
+      pointer-events:none;
+      opacity:0;
+      transform:translateY(4px);
+      transition:opacity .12s ease, transform .12s ease;
+      backdrop-filter:blur(6px);
+    }
+    .miniTooltip.show{
+      opacity:1;
+      transform:translateY(0);
+    }
+    .mapWrap{ position:relative; }
+    .mapHeader{
+      display:grid;
+      grid-template-columns:1fr auto 1fr;
+      align-items:center;
+      gap:10px;
+      backdrop-filter:blur(8px);
+    }
+    .title{
+      font-size:14px;
+      letter-spacing:.3px;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      user-select:none;
+      justify-self:start;
+    }
+    .pill{
+      font-size:12px;
+      color:var(--muted);
+      border:1px solid rgba(255,255,255,0.10);
+      padding:4px 10px;
+      border-radius:999px;
+      background:rgba(15,23,34,0.35);
+      white-space:nowrap;
+    }
+    .centerHud,.actions{
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+    .centerHud{ justify-self:center; }
+    .actions{ justify-self:end; }
+    .hudBig{
+      font-weight:1000;
+      letter-spacing:.8px;
+      font-size:13px;
+      padding:6px 12px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,0.12);
+      background:rgba(0,0,0,0.20);
+      user-select:none;
+    }
+    button{
+      appearance:none;
+      border:none;
+      color:var(--text);
+      background:rgba(255,255,255,0.06);
+      border:1px solid rgba(255,255,255,0.10);
+      padding:8px 10px;
+      border-radius:12px;
+      cursor:pointer;
+      font-weight:800;
+      font-size:12px;
+    }
+    button:hover{ background:rgba(255,255,255,0.09); }
+    .canvas{
+      position:relative;
+      height:calc(100% - 58px);
+      overflow:hidden;
+      cursor:grab;
+    }
+    .canvas.panning{ cursor:grabbing; }
+    .world{
+      position:absolute;
+      inset:0;
+      transform:translate(0px,0px) scale(1);
+      transform-origin:0 0;
+      width:1400px;
+      height:900px;
+    }
+    #edges,#nodesLayer{
+      position:absolute;
+      left:0;
+      top:0;
+      width:1400px;
+      height:900px;
+    }
+    #edges{ pointer-events:none; z-index:20; }
+    #nodesLayer{ z-index:10; }
+    .node{
+      position:absolute;
+      width:280px;
+      min-height:102px;
+      border-radius:18px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+      border:1px solid rgba(255,255,255,0.10);
+      box-shadow:0 10px 26px rgba(0,0,0,.35);
+      padding:12px 12px 10px;
+      user-select:none;
+    }
+    .node::after{
+      content:"";
+      position:absolute;
+      inset:0;
+      border-radius:18px;
+      pointer-events:none;
+      opacity:0;
+      box-shadow:0 0 0 2px rgba(46,234,122,.65), 0 0 26px rgba(46,234,122,.22);
+      transition:opacity .18s ease;
+    }
+    .node.ready::after{ opacity:1; }
+    .nodeHeader{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:8px;
+      cursor:move;
+      user-select:none;
+    }
+    .nodeTitle{ font-weight:1000; font-size:13px; line-height:1.15; }
+    .nodeSub{ font-size:12px; color:var(--muted); margin-top:4px; }
+    .nodeMeta{ text-align:right; display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
+    .badge{
+      font-size:11px;
+      padding:3px 8px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,0.12);
+      color:var(--muted);
+      background:rgba(15,23,34,.35);
+      white-space:nowrap;
+    }
+    .badge.good{
+      color:rgba(46,234,122,.95);
+      border-color:rgba(46,234,122,.35);
+      background:rgba(46,234,122,.10);
+    }
+    .dropzone{
+      margin-top:10px;
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      padding:10px;
+      border-radius:14px;
+      background:rgba(0,0,0,0.18);
+      border:1px dashed rgba(159,176,201,0.28);
+      min-height:44px;
+    }
+    .token{
+      font-size:12px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(46,234,122,.35);
+      background:rgba(46,234,122,.10);
+      color:rgba(220,255,235,.98);
+      font-weight:950;
+      letter-spacing:.2px;
+      white-space:nowrap;
+    }
+    .pool{
+      padding:12px;
+      display:grid;
+      grid-template-columns:1fr;
+      gap:10px;
+      overflow:auto;
+      height:100%;
+    }
+    .card{
+      position:relative;
+      background:linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+      border:1px solid rgba(255,255,255,0.12);
+      border-radius:16px;
+      padding:10px 12px;
+      cursor:grab;
+      box-shadow:0 10px 20px rgba(0,0,0,.22);
+      user-select:none;
+      touch-action:none;
+      transition:background .20s ease,border-color .20s ease,opacity .20s ease;
+    }
+    .cardTop{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .tcode{ font-weight:1000; letter-spacing:.4px; font-size:14px; }
+    .tname{ margin-top:3px; font-size:12px; color:rgba(255,255,255,0.92); font-weight:900; }
+    .desc{ color:var(--muted); font-size:12px; margin-top:6px; line-height:1.25; }
+    .paths{
+      margin-top:8px;
+      padding:8px 10px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,0.10);
+      background:rgba(0,0,0,0.16);
+      color:var(--muted);
+      font-size:11px;
+      line-height:1.25;
+    }
+    .paths b{ color:rgba(255,255,255,0.9); font-weight:950; }
+    .tag.count{
+      font-size:11px;
+      padding:3px 8px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,0.16);
+      color:rgba(255,255,255,0.92);
+      background:rgba(255,255,255,0.06);
+      font-weight:1000;
+      white-space:nowrap;
+    }
+    .card.badFlash{ border-color:rgba(255,77,77,.75)!important; background:rgba(255,77,77,.10)!important; }
+    .card.goodFlash{ border-color:rgba(46,234,122,.75)!important; background:rgba(46,234,122,.10)!important; }
+    .card.disabled{ opacity:.45; cursor:not-allowed; pointer-events:none; filter:grayscale(.15); }
+    .card.selected{
+      border-color:rgba(46,234,122,.70);
+      box-shadow:0 0 0 2px rgba(46,234,122,.18), 0 10px 20px rgba(0,0,0,.22);
+      background:linear-gradient(180deg, rgba(46,234,122,0.12), rgba(255,255,255,0.03));
+    }
+    .dragGhost{
+      position:fixed;
+      z-index:9999;
+      pointer-events:none;
+      width:340px;
+      transform:translate(-9999px,-9999px);
+      opacity:.95;
+      filter:drop-shadow(0 18px 30px rgba(0,0,0,.45));
+    }
+    .edge{ stroke:rgba(159,176,201,0.28); stroke-width:3.2; fill:none; }
+    .edge.done{ stroke:rgba(46,234,122,0.38); }
+    .edgeFlow{
+      stroke:rgba(46,234,122,0.95);
+      stroke-width:5;
+      fill:none;
+      stroke-linecap:round;
+      stroke-dasharray:12 14;
+      animation:dash 1.15s linear infinite;
+      filter:drop-shadow(0 0 10px rgba(46,234,122,.30));
+    }
+    @keyframes dash{ from{stroke-dashoffset:0;} to{stroke-dashoffset:-52;} }
+    .legend{
+      position:absolute;
+      left:14px;
+      bottom:14px;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      background:rgba(0,0,0,0.22);
+      border:1px solid rgba(255,255,255,0.08);
+      padding:8px 10px;
+      border-radius:999px;
+      color:var(--muted);
+      font-size:12px;
+      user-select:none;
+      backdrop-filter:blur(8px);
+      z-index:30;
+    }
+    .dot{
+      width:9px;
+      height:9px;
+      border-radius:999px;
+      background:rgba(159,176,201,0.45);
+      border:1px solid rgba(255,255,255,0.18);
+    }
+    .dot.good{ background:rgba(46,234,122,0.9); }
+    .dot.bad{ background:rgba(255,77,77,0.9); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="infoPanel">
+      <div class="infoHeader">
+        <div class="infoTitle">Ficha de transacción</div>
+        <div class="infoHint">Se actualiza al pasar el ratón por una tarjeta o al seleccionarla. No afecta al drag-and-drop.</div>
+      </div>
+      <div class="infoBody" id="infoPanelBody">
+        <div class="infoEmpty">Pasa el ratón sobre una transacción o selecciónala para ver aquí su código, nombre, módulo, explicación funcional y ruta aproximada en SAP GUI.</div>
+      </div>
+    </aside>
+
+    <section class="mapWrap">
+      <div class="mapHeader">
+        <div class="title">
+          <span style="font-weight:1000">MOA · FI-CO Dependency Map</span>
+          <span id="modePill" class="pill">Modo: Estudio 1</span>
+        </div>
+        <div class="centerHud">
+          <div id="timerHud" class="hudBig" style="display:none;">⏱ 05:00</div>
+          <div id="livesHud" class="hudBig" style="display:none;">❤ 3</div>
+        </div>
+        <div class="actions">
+          <span id="scorePill" class="pill">Progreso: 0 / 0</span>
+          <button id="resetBtn">Reiniciar</button>
+        </div>
+      </div>
+
+      <div class="canvas" id="canvas">
+        <div class="world" id="world">
+          <svg id="edges" viewBox="0 0 1400 900" preserveAspectRatio="none"></svg>
+          <div id="nodesLayer"></div>
+        </div>
+        <div class="legend">
+          <span class="dot"></span><span>dependencia</span>
+          <span class="dot good"></span><span>flujo correcto</span>
+          <span class="dot bad"></span><span>drop inválido</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="sideHeader">
+        <div>
+          <div style="font-weight:1000;font-size:13px;letter-spacing:.3px">Cajas arrastrables (t-codes + rutas)</div>
+          <div class="hint">Ctrl + rueda: zoom · Estudio 1: halo verde · Estudio 2: contorno hover · Examen: sin pistas</div>
+        </div>
+        <button id="shuffleBtn">Mezclar</button>
+      </div>
+      <div class="pool" id="pool"></div>
+    </aside>
+  </div>
+
+  <div class="dragGhost" id="ghost"></div>
+
+  <script>
+    const NODES = [
+      { id:"cfg_periods", x:60,  y:60,  title:"FI · Control de periodos", subtitle:"Apertura y cierre contable", requires:["OB52"], out:["gl_post"] },
+      { id:"gl_post", x:360, y:60, title:"FI · Registro contable", subtitle:"Crear asiento contable", requires:["F-02","FB50"], out:["doc_check"] },
+      { id:"doc_check", x:700, y:60, title:"FI · Documento contable", subtitle:"Visualizar documento", requires:["FB03"], out:["ap_invoice","ar_invoice"] },
+      { id:"ap_invoice", x:1020, y:20, title:"FI-AP · Acreedores", subtitle:"Factura proveedor", requires:["FB60"], out:["doc_check2"] },
+      { id:"ar_invoice", x:1020, y:140, title:"FI-AR · Deudores", subtitle:"Factura cliente", requires:["FB70"], out:["doc_check2"] },
+      { id:"doc_check2", x:700, y:260, title:"FI · Libro mayor", subtitle:"Verificación contable", requires:["FB03"], out:["masterdata_ar","co_costcenter"] },
+      { id:"masterdata_ar", x:360, y:300, title:"FI-AR · Datos maestros", subtitle:"Consultar cliente", requires:["FD03"], out:[] },
+      { id:"co_costcenter", x:1020, y:320, title:"CO · Centro de coste", subtitle:"Estructura de control", requires:["KS01"], out:[] }
+    ];
+
+    const BASE_CARDS = [
+      { code:"OB52", name:"Open and Close Posting Periods", label:"Control de periodos contables", area:"FI", pathGui:"SPRO → Financial Accounting → Financial Accounting Global Settings → Ledgers → Fiscal Year and Posting Periods → Open and Close Posting Periods", pathFiori:"Manage Posting Periods" },
+      { code:"F-02", name:"Enter G/L Account Document", label:"Crear asiento contable manual", area:"FI-GL", pathGui:"Accounting → Financial Accounting → General Ledger → Document Entry → F-02", pathFiori:"Post General Journal Entries" },
+      { code:"FB50", name:"G/L Account Posting", label:"Contabilización rápida en cuenta de mayor", area:"FI-GL", pathGui:"Accounting → Financial Accounting → General Ledger → FB50", pathFiori:"Post General Journal Entries" },
+      { code:"FB03", name:"Display Document", label:"Visualizar documento contable", area:"FI", pathGui:"Accounting → Financial Accounting → General Ledger → Document → Display", pathFiori:"Display Journal Entries" },
+      { code:"FB60", name:"Enter Vendor Invoice", label:"Registrar factura de proveedor (acreedor)", area:"FI-AP", pathGui:"Accounting → Financial Accounting → Accounts Payable → Document Entry → FB60", pathFiori:"Create Supplier Invoice" },
+      { code:"FB70", name:"Enter Customer Invoice", label:"Registrar factura a cliente (deudor)", area:"FI-AR", pathGui:"Accounting → Financial Accounting → Accounts Receivable → Document Entry → FB70", pathFiori:"Create Customer Invoice" },
+      { code:"FD03", name:"Display Customer", label:"Consultar datos maestros de cliente", area:"FI-AR", pathGui:"Accounting → Financial Accounting → Accounts Receivable → Master Records → Display", pathFiori:"Manage Business Partner" },
+      { code:"KS01", name:"Create Cost Center", label:"Crear centro de coste", area:"CO", pathGui:"Accounting → Controlling → Cost Center Accounting → Master Data → KS01", pathFiori:"Manage Cost Centers" }
+    ];
+
+    const CARD_DETAILS = {
+      OB52: { module:"FI", description:"Permite abrir y cerrar periodos contables para controlar en qué intervalos se pueden registrar asientos contables." },
+      "F-02": { module:"FI-GL", description:"Sirve para contabilizar documentos manuales en cuentas de mayor dentro del libro mayor." },
+      FB50: { module:"FI-GL", description:"Permite registrar asientos contables manuales de forma más cómoda en cuenta de mayor." },
+      FB03: { module:"FI", description:"Se usa para visualizar un documento contable ya registrado y revisar cabecera, posiciones e importes." },
+      FB60: { module:"FI-AP", description:"Permite registrar facturas de proveedor, generando el correspondiente apunte contra el acreedor." },
+      FB70: { module:"FI-AR", description:"Permite registrar facturas a cliente, generando el correspondiente documento contable contra el deudor." },
+      FD03: { module:"FI-AR", description:"Sirve para consultar los datos maestros de un cliente sin modificarlos." },
+      KS01: { module:"CO", description:"Permite crear un centro de coste para imputar y analizar costes internos en controlling." }
+    };
+
+    const GLOSSARY = {
+      "acreedor":"empresa o persona a la que la empresa debe dinero",
+      "deudor":"empresa o persona que debe dinero a la empresa",
+      "asiento contable":"registro de una operación económica en contabilidad",
+      "cuenta de mayor":"cuenta principal donde se clasifican movimientos contables por naturaleza",
+      "libro mayor":"registro contable donde se acumulan los movimientos de cada cuenta de mayor",
+      "documento contable":"soporte lógico en SAP que agrupa una contabilización con cabecera y posiciones"
+    };
+
+    const INFO_DEFAULT_HTML = '<div class="infoEmpty">Pasa el ratón sobre una transacción o selecciónala para ver aquí su código, nombre, módulo, explicación funcional y ruta aproximada en SAP GUI.</div>';
+
+    const MODE = { STUDY1:"study1", STUDY2:"study2", EXAM:"exam" };
+    const EXAM_SECONDS = 5 * 60;
+    const EXAM_LIVES = 3;
+    const ZOOM_MIN = 0.5;
+    const ZOOM_MAX = 2.2;
+    const ZOOM_STEP = 0.12;
+
+    const state = {
+      mode: MODE.STUDY1,
+      remaining: new Map(),
+      totalRequired: 0,
+      totalPlaced: 0,
+      nodeProgress: new Map(),
+      edgeDone: new Set(),
+      panX: 0,
+      panY: 0,
+      scale: 1,
+      nodePos: new Map(),
+      examSecondsLeft: EXAM_SECONDS,
+      examLives: EXAM_LIVES,
+      examTimerId: null,
+      selectedCardCode: null,
+      hoveredCardCode: null,
+    };
+
+    let audioCtx = null;
+    let drag = null;
+    let nodeDrag = null;
+    let pan = null;
+
+    const elCanvas = document.getElementById("canvas");
+    const elWorld = document.getElementById("world");
+    const elEdges = document.getElementById("edges");
+    const elNodesLayer = document.getElementById("nodesLayer");
+    const elPool = document.getElementById("pool");
+    const elGhost = document.getElementById("ghost");
+    const elScore = document.getElementById("scorePill");
+    const elInfoPanelBody = document.getElementById("infoPanelBody");
+    const elModePill = document.getElementById("modePill");
+    const elTimerHud = document.getElementById("timerHud");
+    const elLivesHud = document.getElementById("livesHud");
+    const elMiniTooltip = document.createElement("div");
+    elMiniTooltip.className = "miniTooltip";
+    document.body.appendChild(elMiniTooltip);
+
+    function ctx(){
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      return audioCtx;
+    }
+
+    function beep({freq=200, dur=0.12, type="sine", gain=0.08}={}){
+      const ac = ctx();
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      g.gain.value = gain;
+      o.connect(g);
+      g.connect(ac.destination);
+      const t = ac.currentTime;
+      g.gain.setValueAtTime(gain, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.start(t);
+      o.stop(t + dur);
+    }
+
+    function errorSound(){
+      beep({freq:160, dur:0.08, type:"square", gain:0.06});
+      setTimeout(()=>beep({freq:120, dur:0.10, type:"square", gain:0.06}), 60);
+    }
+
+    function chime(){
+      beep({freq:523.25, dur:0.10, type:"sine", gain:0.07});
+      setTimeout(()=>beep({freq:659.25, dur:0.10, type:"sine", gain:0.07}), 90);
+      setTimeout(()=>beep({freq:783.99, dur:0.14, type:"sine", gain:0.07}), 180);
+    }
+
+    function shuffle(array){
+      for(let i = array.length - 1; i > 0; i--){
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function fmtTime(secs){
+      const m = Math.floor(secs / 60);
+      const s = secs % 60;
+      return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+    }
+
+    function clamp(value, min, max){
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function getCardByCode(code){
+      return BASE_CARDS.find(card => card.code === code) || null;
+    }
+
+    function getCardInfo(code){
+      const card = getCardByCode(code);
+      if(!card) return null;
+      const details = CARD_DETAILS[code] || {};
+      return {
+        code: card.code,
+        name: card.name || card.label || "—",
+        module: details.module || card.area || "—",
+        description: details.description || card.label || "Sin descripción disponible.",
+        pathGui: card.pathGui || "—",
+        pathFiori: card.pathFiori || "—",
+      };
+    }
+
+    function escapeRegExp(str){
+      return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function enrichGlossaryTerms(text){
+      if(!text) return "—";
+      const terms = Object.keys(GLOSSARY).sort((a,b) => b.length - a.length);
+      let enriched = text;
+
+      for(const term of terms){
+        const escapedTerm = escapeRegExp(term);
+        const re = new RegExp(`(^|[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ])(${escapedTerm})(?=[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]|$)`, "gi");
+        enriched = enriched.replace(re, (match, prefix, found) => `${prefix}<span class="glossaryTerm" data-term="${term}">${found}</span>`);
+      }
+
+      return enriched;
+    }
+
+    function positionMiniTooltip(x, y){
+      const pad = 14;
+      const rect = elMiniTooltip.getBoundingClientRect();
+      let left = x + 14;
+      let top = y + 16;
+      if(left + rect.width > window.innerWidth - pad) left = x - rect.width - 14;
+      if(top + rect.height > window.innerHeight - pad) top = y - rect.height - 14;
+      elMiniTooltip.style.left = Math.max(pad, left) + "px";
+      elMiniTooltip.style.top = Math.max(pad, top) + "px";
+    }
+
+    function attachGlossaryTooltips(){
+      for(const termEl of elInfoPanelBody.querySelectorAll(".glossaryTerm")){
+        termEl.addEventListener("mouseenter", (e) => {
+          const key = termEl.dataset.term;
+          const text = GLOSSARY[key] || "";
+          if(!text) return;
+          elMiniTooltip.textContent = `${key} → ${text}`;
+          positionMiniTooltip(e.clientX, e.clientY);
+          elMiniTooltip.classList.add("show");
+        });
+        termEl.addEventListener("mousemove", (e) => positionMiniTooltip(e.clientX, e.clientY));
+        termEl.addEventListener("mouseleave", () => elMiniTooltip.classList.remove("show"));
+      }
+    }
+
+    function renderInfoPanel(code){
+      const info = code ? getCardInfo(code) : null;
+      if(!info){
+        elInfoPanelBody.innerHTML = INFO_DEFAULT_HTML;
+        elMiniTooltip.classList.remove("show");
+        return;
+      }
+      elInfoPanelBody.innerHTML = `
+        <div class="infoCode">${info.code}</div>
+        <div class="infoName">${info.name}</div>
+        <div class="infoModule">Módulo: ${info.module}</div>
+        <div class="infoSection">
+          <div class="infoLabel">Descripción</div>
+          <div class="infoText">${enrichGlossaryTerms(info.description)}</div>
+        </div>
+        <div class="infoSection">
+          <div class="infoLabel">Ruta SAP GUI</div>
+          <div class="infoText">${enrichGlossaryTerms(info.pathGui)}</div>
+        </div>
+        <div class="infoSection">
+          <div class="infoLabel">Ruta Fiori</div>
+          <div class="infoText">${enrichGlossaryTerms(info.pathFiori)}</div>
+        </div>
+      `;
+      attachGlossaryTooltips();
+    }
+
+    function refreshSelectedCardUI(){
+      for(const cardEl of elPool.querySelectorAll(".card")){
+        cardEl.classList.toggle("selected", cardEl.dataset.code === state.selectedCardCode);
+      }
+    }
+
+    function setSelectedCard(code){
+      state.selectedCardCode = code || null;
+      refreshSelectedCardUI();
+      renderInfoPanel(state.hoveredCardCode || state.selectedCardCode);
+    }
+
+    function setHoveredCard(code){
+      state.hoveredCardCode = code || null;
+      renderInfoPanel(state.hoveredCardCode || state.selectedCardCode);
+    }
+
+    function setMode(mode){
+      state.mode = mode;
+      if(mode === MODE.EXAM){
+        elTimerHud.style.display = "inline-block";
+        elLivesHud.style.display = "inline-block";
+        elModePill.textContent = "Modo: Examen";
+      } else if(mode === MODE.STUDY2){
+        elTimerHud.style.display = "none";
+        elLivesHud.style.display = "none";
+        elModePill.textContent = "Modo: Estudio 2";
+      } else {
+        elTimerHud.style.display = "none";
+        elLivesHud.style.display = "none";
+        elModePill.textContent = "Modo: Estudio 1";
+      }
+    }
+
+    function clearNodeOutlines(){
+      for(const nodeEl of elNodesLayer.querySelectorAll(".node")){
+        nodeEl.style.outline = "none";
+        nodeEl.style.outlineOffset = "";
+      }
+    }
+
+    function stopExamTimer(){
+      if(state.examTimerId){
+        clearInterval(state.examTimerId);
+        state.examTimerId = null;
+      }
+    }
+
+    function startExamTimer(){
+      stopExamTimer();
+      state.examSecondsLeft = EXAM_SECONDS;
+      state.examLives = EXAM_LIVES;
+      elTimerHud.textContent = "⏱ " + fmtTime(state.examSecondsLeft);
+      elLivesHud.textContent = "❤ " + state.examLives;
+      state.examTimerId = setInterval(() => {
+        state.examSecondsLeft -= 1;
+        elTimerHud.textContent = "⏱ " + fmtTime(Math.max(0, state.examSecondsLeft));
+        if(state.examSecondsLeft <= 0){
+          stopExamTimer();
+          errorSound();
+          switchToStudy1();
+        }
+      }, 1000);
+    }
+
+    function resetGameStateOnly(){
+      state.remaining.clear();
+      state.nodeProgress.clear();
+      state.edgeDone.clear();
+      state.totalPlaced = 0;
+      state.totalRequired = 0;
+    }
+
+    function switchToStudy1(){
+      stopExamTimer();
+      setMode(MODE.STUDY1);
+      resetGameStateOnly();
+      clearNodeOutlines();
+      renderAll();
+    }
+
+    function switchToStudy2(){
+      stopExamTimer();
+      setMode(MODE.STUDY2);
+      resetGameStateOnly();
+      clearNodeOutlines();
+      renderAll();
+    }
+
+    function switchToExam(){
+      setMode(MODE.EXAM);
+      resetGameStateOnly();
+      clearNodeOutlines();
+      renderAll();
+      startExamTimer();
+    }
+
+    function computeCountsFromNodes(){
+      const counts = new Map();
+      for(const n of NODES){
+        for(const code of n.requires) counts.set(code, (counts.get(code) || 0) + 1);
+      }
+      state.remaining = new Map(counts);
+      state.totalRequired = [...counts.values()].reduce((a,b) => a + b, 0);
+      for(const n of NODES){
+        if(!state.nodePos.has(n.id)) state.nodePos.set(n.id, {x:n.x, y:n.y});
+        state.nodeProgress.set(n.id, new Map());
+      }
+    }
+
+    function rectForNode(nodeId){
+      const el = elNodesLayer.querySelector(`.node[data-node-id="${nodeId}"]`);
+      if(!el) return null;
+      const x = parseFloat(el.style.left || "0");
+      const y = parseFloat(el.style.top || "0");
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      return {x, y, w, h, cx:x + w / 2, cy:y + h / 2};
+    }
+
+    function boundaryPoint(rect, tx, ty){
+      const dx = tx - rect.cx;
+      const dy = ty - rect.cy;
+      if(dx === 0 && dy === 0) return {x:rect.cx, y:rect.cy};
+      const halfW = rect.w / 2;
+      const halfH = rect.h / 2;
+      const adx = Math.abs(dx);
+      const ady = Math.abs(dy);
+      const sx = adx > 0 ? halfW / adx : Infinity;
+      const sy = ady > 0 ? halfH / ady : Infinity;
+      const s = Math.min(sx, sy) * 0.92;
+      return {x: rect.cx + dx * s, y: rect.cy + dy * s};
+    }
+
+    function drawEdges(){
+      elEdges.innerHTML = "";
+      for(const from of NODES){
+        for(const toId of from.out){
+          const edgeId = `${from.id}->${toId}`;
+          const r1 = rectForNode(from.id);
+          const r2 = rectForNode(toId);
+          if(!r1 || !r2) continue;
+          const p1 = boundaryPoint(r1, r2.cx, r2.cy);
+          const p2 = boundaryPoint(r2, r1.cx, r1.cy);
+          const dx = Math.max(90, Math.abs(p2.x - p1.x) * 0.45);
+          const c1 = {x:p1.x + (p2.x > p1.x ? dx : -dx), y:p1.y};
+          const c2 = {x:p2.x + (p2.x > p1.x ? -dx : dx), y:p2.y};
+          const d = `M ${p1.x} ${p1.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${p2.x} ${p2.y}`;
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("d", d);
+          path.setAttribute("class", "edge");
+          path.dataset.edgeId = edgeId;
+          if(state.edgeDone.has(edgeId)) path.classList.add("done");
+          elEdges.appendChild(path);
+        }
+      }
+    }
+
+    function markEdgeDone(fromId){
+      const from = NODES.find(n => n.id === fromId);
+      if(!from) return;
+      for(const toId of from.out){
+        const edgeId = `${fromId}->${toId}`;
+        if(state.edgeDone.has(edgeId)) continue;
+        state.edgeDone.add(edgeId);
+        drawEdges();
+        const base = [...elEdges.querySelectorAll(".edge")].find(p => p.dataset.edgeId === edgeId);
+        if(base){
+          const flow = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          flow.setAttribute("d", base.getAttribute("d"));
+          flow.setAttribute("class", "edgeFlow");
+          elEdges.appendChild(flow);
+          setTimeout(() => flow.remove(), 1800);
+        }
+      }
+    }
+
+    function clearBoard(){
+      elNodesLayer.innerHTML = "";
+      elPool.innerHTML = "";
+      elGhost.innerHTML = "";
+      elEdges.innerHTML = "";
+    }
+
+    function updateScore(){
+      elScore.textContent = `Progreso: ${state.totalPlaced} / ${state.totalRequired}`;
+      if(state.totalPlaced === state.totalRequired){
+        if(state.mode === MODE.STUDY1) elScore.textContent += " · ✅ COMPLETADO (Estudio 1)";
+        if(state.mode === MODE.STUDY2) elScore.textContent += " · ✅ COMPLETADO (Estudio 2)";
+        if(state.mode === MODE.EXAM) elScore.textContent += " · ✅ COMPLETADO (Examen)";
+      }
+    }
+
+    function attachNodeDrag(nodeEl, handleEl){
+      handleEl.addEventListener("pointerdown", (e) => {
+        if(drag || e.button !== 0) return;
+        try{ ctx().resume?.(); } catch {}
+        e.preventDefault();
+        e.stopPropagation();
+        const nodeId = nodeEl.dataset.nodeId;
+        handleEl.setPointerCapture(e.pointerId);
+        const canvasRect = elCanvas.getBoundingClientRect();
+        const worldX = ((e.clientX - canvasRect.left) - state.panX) / state.scale;
+        const worldY = ((e.clientY - canvasRect.top) - state.panY) / state.scale;
+        const pos = state.nodePos.get(nodeId);
+        nodeDrag = { pointerId:e.pointerId, nodeId, startWorldX:worldX, startWorldY:worldY, baseX:pos.x, baseY:pos.y };
+      });
+      handleEl.addEventListener("lostpointercapture", () => { nodeDrag = null; });
+    }
+
+    function renderNodes(){
+      for(const node of NODES){
+        const pos = state.nodePos.get(node.id) || {x:node.x, y:node.y};
+        const div = document.createElement("div");
+        div.className = "node";
+        div.style.left = pos.x + "px";
+        div.style.top = pos.y + "px";
+        div.dataset.nodeId = node.id;
+
+        const progMap = state.nodeProgress.get(node.id) || new Map();
+        const doneCount = [...progMap.values()].reduce((a,b) => a + b, 0);
+        const total = node.requires.length;
+
+        const header = document.createElement("div");
+        header.className = "nodeHeader";
+        header.dataset.nodeDragHandle = "1";
+
+        const left = document.createElement("div");
+        left.innerHTML = `<div class="nodeTitle">${node.title}</div><div class="nodeSub">${node.subtitle}</div>`;
+
+        const right = document.createElement("div");
+        right.className = "nodeMeta";
+        const badge = document.createElement("div");
+        badge.className = "badge" + (doneCount === total ? " good" : "");
+        badge.textContent = `${doneCount}/${total}`;
+        right.appendChild(badge);
+
+        const dz = document.createElement("div");
+        dz.className = "dropzone";
+        dz.dataset.nodeId = node.id;
+        dz.dataset.accept = node.requires.join(",");
+
+        for(const [code, cnt] of progMap.entries()){
+          for(let i = 0; i < cnt; i++){
+            const tok = document.createElement("div");
+            tok.className = "token";
+            tok.textContent = code;
+            dz.appendChild(tok);
+          }
+        }
+
+        header.appendChild(left);
+        header.appendChild(right);
+        div.appendChild(header);
+        div.appendChild(dz);
+        attachNodeDrag(div, header);
+        elNodesLayer.appendChild(div);
+      }
+      drawEdges();
+    }
+
+    function attachCardDrag(cardEl){
+      cardEl.addEventListener("mouseenter", () => setHoveredCard(cardEl.dataset.code));
+      cardEl.addEventListener("mouseleave", () => setHoveredCard(null));
+      cardEl.addEventListener("click", () => setSelectedCard(cardEl.dataset.code));
+
+      cardEl.addEventListener("pointerdown", (e) => {
+        setSelectedCard(cardEl.dataset.code);
+        try{ ctx().resume?.(); } catch {}
+        const code = cardEl.dataset.code;
+        if((state.remaining.get(code) || 0) <= 0 || e.button !== 0) return;
+        cardEl.setPointerCapture(e.pointerId);
+        const startRect = cardEl.getBoundingClientRect();
+        drag = { kind:"card", code, sourceEl:cardEl, pointerId:e.pointerId, offsetX:e.clientX - startRect.left, offsetY:e.clientY - startRect.top };
+        elGhost.innerHTML = "";
+        const clone = cardEl.cloneNode(true);
+        clone.classList.add("goodFlash");
+        clone.style.width = startRect.width + "px";
+        elGhost.appendChild(clone);
+        cardEl.style.opacity = "0.35";
+        if(state.mode === MODE.STUDY1) setNodeReadyStates(code, true);
+        moveGhost(e.clientX, e.clientY);
+      });
+
+      cardEl.addEventListener("pointermove", (e) => {
+        if(!drag || drag.kind !== "card" || drag.pointerId !== e.pointerId) return;
+        moveGhost(e.clientX, e.clientY);
+        if(state.mode !== MODE.EXAM) highlightHoverNode(e.clientX, e.clientY, drag.code);
+        else clearNodeOutlines();
+      });
+
+      cardEl.addEventListener("pointerup", (e) => {
+        if(!drag || drag.kind !== "card" || drag.pointerId !== e.pointerId) return;
+        finishCardDrag(e.clientX, e.clientY);
+      });
+
+      cardEl.addEventListener("lostpointercapture", () => { if(drag && drag.kind === "card") cancelCardDrag(); });
+      cardEl.addEventListener("pointercancel", () => { if(drag && drag.kind === "card") cancelCardDrag(); });
+    }
+
+    function renderPool(){
+      const cards = shuffle([...BASE_CARDS]);
+      for(const card of cards){
+        const need = state.remaining.get(card.code) || 0;
+        if(need <= 0) continue;
+        const div = document.createElement("div");
+        div.className = "card";
+        div.dataset.code = card.code;
+        div.innerHTML = `
+          <div class="cardTop">
+            <div>
+              <div class="tcode">${card.code}</div>
+              <div class="tname">${card.name}</div>
+              <div class="desc">${card.label} · <span style="opacity:.95">${card.area}</span></div>
+            </div>
+            <div class="tag count" data-count>×${need}</div>
+          </div>
+          <div class="paths">
+            <div><b>SAP GUI:</b> ${card.pathGui || "—"}</div>
+            <div style="margin-top:4px"><b>Fiori:</b> ${card.pathFiori || "—"}</div>
+          </div>
+        `;
+        attachCardDrag(div);
+        elPool.appendChild(div);
+      }
+      refreshSelectedCardUI();
+    }
+
+    function refreshCardCount(code){
+      const cardEl = [...elPool.querySelectorAll(".card")].find(c => c.dataset.code === code);
+      if(!cardEl) return;
+      const remaining = state.remaining.get(code) || 0;
+      const countEl = cardEl.querySelector("[data-count]");
+      if(countEl) countEl.textContent = `×${remaining}`;
+      if(remaining <= 0){
+        cardEl.classList.add("disabled");
+        if(countEl) countEl.textContent = "hecho";
+      }
+    }
+
+    function applyPan(){
+      elWorld.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.scale})`;
+    }
+
+    function renderAll(){
+      clearBoard();
+      computeCountsFromNodes();
+      renderNodes();
+      renderPool();
+      state.selectedCardCode = null;
+      state.hoveredCardCode = null;
+      renderInfoPanel(null);
+      refreshSelectedCardUI();
+      updateScore();
+      applyPan();
+      if(state.mode === MODE.EXAM){
+        elTimerHud.textContent = "⏱ " + fmtTime(state.examSecondsLeft);
+        elLivesHud.textContent = "❤ " + state.examLives;
+      }
+    }
+
+    function moveGhost(x, y){
+      if(!drag) return;
+      elGhost.style.transform = `translate(${x - drag.offsetX}px, ${y - drag.offsetY}px)`;
+    }
+
+    function setNodeReadyStates(code, on){
+      for(const nodeEl of elNodesLayer.querySelectorAll(".node")){
+        const nodeId = nodeEl.dataset.nodeId;
+        const node = NODES.find(n => n.id === nodeId);
+        if(!node) continue;
+        const accepted = node.requires.includes(code);
+        if(on && accepted) nodeEl.classList.add("ready");
+        else nodeEl.classList.remove("ready");
+      }
+    }
+
+    function getDropTargetAt(x, y){
+      const els = document.elementsFromPoint(x, y);
+      for(const el of els){
+        if(el.classList && el.classList.contains("dropzone")) return el;
+      }
+      for(const el of els){
+        if(el.classList && el.classList.contains("node")) return el.querySelector(".dropzone");
+      }
+      return null;
+    }
+
+    function highlightHoverNode(x, y, code){
+      clearNodeOutlines();
+      const dz = getDropTargetAt(x, y);
+      if(!dz) return;
+      const nodeId = dz.dataset.nodeId;
+      const ok = canPlaceInNode(nodeId, code);
+      dz.parentElement.style.outline = ok ? "2px solid rgba(46,234,122,.55)" : "2px solid rgba(255,77,77,.55)";
+      dz.parentElement.style.outlineOffset = "2px";
+    }
+
+    function countPlacedInNode(nodeId, code){
+      const prog = state.nodeProgress.get(nodeId);
+      return prog?.get(code) || 0;
+    }
+
+    function countRequiredInNode(nodeId, code){
+      const node = NODES.find(n => n.id === nodeId);
+      return node ? node.requires.filter(c => c === code).length : 0;
+    }
+
+    function canPlaceInNode(nodeId, code){
+      const node = NODES.find(n => n.id === nodeId);
+      if(!node) return false;
+      const needed = countRequiredInNode(nodeId, code);
+      const placed = countPlacedInNode(nodeId, code);
+      if(needed <= 0 || placed >= needed) return false;
+      return (state.remaining.get(code) || 0) > 0;
+    }
+
+    function flash(el, cls, ms){
+      el.classList.add(cls);
+      setTimeout(() => el.classList.remove(cls), ms);
+    }
+
+    function endCardDragCleanup(){
+      if(state.mode === MODE.STUDY1) setNodeReadyStates(drag?.code, false);
+      if(drag?.sourceEl) drag.sourceEl.style.opacity = "1";
+      elGhost.style.transform = "translate(-9999px,-9999px)";
+      elGhost.innerHTML = "";
+      drag = null;
+    }
+
+    function cancelCardDrag(keepOpacity = false){
+      if(!drag) return;
+      if(!keepOpacity && drag.sourceEl) drag.sourceEl.style.opacity = "1";
+      endCardDragCleanup();
+    }
+
+    function finishCardDrag(x, y){
+      clearNodeOutlines();
+      const dz = getDropTargetAt(x, y);
+      if(!dz){
+        cancelCardDrag();
+        return;
+      }
+
+      const nodeId = dz.dataset.nodeId;
+      const code = drag.code;
+      const ok = canPlaceInNode(nodeId, code);
+
+      if(!ok){
+        if(state.mode === MODE.EXAM){
+          state.examLives -= 1;
+          elLivesHud.textContent = "❤ " + Math.max(0, state.examLives);
+          if(state.examLives <= 0){
+            errorSound();
+            switchToStudy1();
+            return;
+          }
+        }
+
+        errorSound();
+        flash(drag.sourceEl, "badFlash", 1500);
+        cancelCardDrag(true);
+        return;
+      }
+
+      chime();
+      flash(drag.sourceEl, "goodFlash", 650);
+
+      const prog = state.nodeProgress.get(nodeId) || new Map();
+      prog.set(code, (prog.get(code) || 0) + 1);
+      state.nodeProgress.set(nodeId, prog);
+      state.remaining.set(code, (state.remaining.get(code) || 0) - 1);
+      state.totalPlaced += 1;
+
+      elNodesLayer.innerHTML = "";
+      renderNodes();
+
+      const node = NODES.find(n => n.id === nodeId);
+      const placedInNode = [...prog.values()].reduce((a,b) => a + b, 0);
+      if(node && placedInNode === node.requires.length) markEdgeDone(nodeId);
+
+      refreshCardCount(code);
+      updateScore();
+
+      if(state.totalPlaced === state.totalRequired){
+        if(state.mode === MODE.STUDY1) setTimeout(() => switchToStudy2(), 450);
+        else if(state.mode === MODE.STUDY2) setTimeout(() => switchToExam(), 450);
+        else {
+          stopExamTimer();
+          setTimeout(() => {
+            chime();
+            setTimeout(chime, 240);
+          }, 200);
+        }
+      }
+
+      endCardDragCleanup();
+    }
+
+    function moveNodeDrag(e){
+      if(!nodeDrag) return;
+      const canvasRect = elCanvas.getBoundingClientRect();
+      const worldX = ((e.clientX - canvasRect.left) - state.panX) / state.scale;
+      const worldY = ((e.clientY - canvasRect.top) - state.panY) / state.scale;
+      const nx = nodeDrag.baseX + (worldX - nodeDrag.startWorldX);
+      const ny = nodeDrag.baseY + (worldY - nodeDrag.startWorldY);
+      state.nodePos.set(nodeDrag.nodeId, {x:nx, y:ny});
+      const el = elNodesLayer.querySelector(`.node[data-node-id="${nodeDrag.nodeId}"]`);
+      if(el){
+        el.style.left = nx + "px";
+        el.style.top = ny + "px";
+      }
+      drawEdges();
+    }
+
+    window.addEventListener("pointermove", moveNodeDrag, true);
+    window.addEventListener("pointerup", () => {
+      nodeDrag = null;
+      pan = null;
+      elCanvas.classList.remove("panning");
+    }, true);
+    window.addEventListener("blur", () => {
+      nodeDrag = null;
+      pan = null;
+      elCanvas.classList.remove("panning");
+    });
+    document.addEventListener("visibilitychange", () => {
+      if(document.hidden){
+        nodeDrag = null;
+        pan = null;
+        elCanvas.classList.remove("panning");
+      }
+    });
+
+    elCanvas.addEventListener("pointerdown", (e) => {
+      if(drag || nodeDrag || e.button !== 0) return;
+      if(e.target.closest("[data-node-drag-handle]")) return;
+      elCanvas.setPointerCapture(e.pointerId);
+      pan = {
+        pointerId:e.pointerId,
+        startX:e.clientX,
+        startY:e.clientY,
+        baseX:state.panX,
+        baseY:state.panY
+      };
+      elCanvas.classList.add("panning");
+    });
+
+    elCanvas.addEventListener("pointermove", (e) => {
+      if(!pan || pan.pointerId !== e.pointerId) return;
+      state.panX = pan.baseX + (e.clientX - pan.startX);
+      state.panY = pan.baseY + (e.clientY - pan.startY);
+      applyPan();
+    });
+
+    elCanvas.addEventListener("pointerup", (e) => {
+      if(!pan || pan.pointerId !== e.pointerId) return;
+      pan = null;
+      elCanvas.classList.remove("panning");
+    });
+
+    elCanvas.addEventListener("lostpointercapture", () => {
+      pan = null;
+      elCanvas.classList.remove("panning");
+    });
+
+    elCanvas.addEventListener("wheel", (e) => {
+      if(!e.ctrlKey) return;
+      e.preventDefault();
+
+      const rect = elCanvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+      const oldScale = state.scale;
+      const direction = e.deltaY < 0 ? 1 : -1;
+      const newScale = clamp(oldScale * (1 + direction * ZOOM_STEP), ZOOM_MIN, ZOOM_MAX);
+      if(newScale === oldScale) return;
+
+      const worldX = (mouseX - state.panX) / oldScale;
+      const worldY = (mouseY - state.panY) / oldScale;
+      state.scale = newScale;
+      state.panX = mouseX - worldX * newScale;
+      state.panY = mouseY - worldY * newScale;
+      applyPan();
+    }, { passive:false });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      stopExamTimer();
+      state.nodePos.clear();
+      state.panX = 0;
+      state.panY = 0;
+      state.scale = 1;
+      setMode(MODE.STUDY1);
+      renderAll();
+    });
+
+    document.getElementById("shuffleBtn").addEventListener("click", () => {
+      elPool.innerHTML = "";
+      renderPool();
+      for(const [code] of state.remaining.entries()) refreshCardCount(code);
+    });
+
+    function runSelfTests(){
+      console.assert(escapeRegExp("a.b*c+d?") === "a\\.b\\*c\\+d\\?", "escapeRegExp debe escapar metacaracteres");
+      const sample = "El acreedor genera un documento contable y un asiento contable en el libro mayor.";
+      const enriched = enrichGlossaryTerms(sample);
+      console.assert(enriched.includes('data-term="acreedor"'), "Debe resaltar acreedor");
+      console.assert(enriched.includes('data-term="documento contable"'), "Debe resaltar documento contable");
+      console.assert(enriched.includes('data-term="asiento contable"'), "Debe resaltar asiento contable");
+      console.assert(enriched.includes('data-term="libro mayor"'), "Debe resaltar libro mayor");
+      console.assert(getCardInfo("FB60")?.module === "FI-AP", "FB60 debe mapear a FI-AP");
+      console.assert(NODES.flatMap(n => n.requires).every(code => !!getCardByCode(code)), "Todos los códigos requeridos por nodos deben existir en BASE_CARDS");
+    }
+
+    setMode(MODE.STUDY1);
+    runSelfTests();
+    renderAll();
+  </script>
+</body>
+</html>
